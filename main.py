@@ -1,49 +1,70 @@
-"""Iced matcha latte weighed in grams, whisked glossy, layered clean."""
+#!/usr/bin/env python3
+"""A weighed iced matcha latte, assembled line by line like a pour."""
 
 from pathlib import Path
 
-RECIPE_STEPS = [
-    "Iced Matcha Latte, by grams",
-    "4 g ceremonial matcha + 30 g water at 80°C: sift, whisk in a fast W until glossy and foamy.",
-    "Stir in 8 g honey (or sugar syrup) while warm so it fully dissolves.",
-    "Fill a glass with 90 g ice, pour in 150 g cold milk, then float the matcha slowly over the back of a spoon for clean layers.",
-    "Tip: keep water at 80°C, never boiling — hotter water turns matcha bitter; the 4:30:150 ratio keeps it vivid, not milky.",
-    "Stir once before drinking.",
-]
-GRAM_REQUIREMENTS = ("4 g ceremonial matcha", "30 g water", "150 g cold milk", "8 g honey")
+# The recipe is kept as small weighed sections: title, whisk, sweeten,
+# layer, tip, and the final stir before drinking.
+GLASS_SECTIONS = (
+    "Iced Matcha Latte, weighed",
+    "5 g ceremonial matcha + 40 g water at 75°C: sift the matcha, add water, whisk in a fast W for 20 seconds until glossy with fine foam.",
+    "Stir 10 g honey into the warm matcha until it disappears.",
+    "Fill a glass with 90 g ice and 140 g cold milk, then pour the matcha slowly over the back of a spoon so it floats in a green layer.",
+    "Tip: the 1:8 matcha-to-water ratio (5 g : 40 g) keeps it vivid, and 75°C — never boiling — keeps the sweetness instead of bitterness.",
+    "Stir three times and drink while the layers still show.",
+)
+
+WEIGHED_INGREDIENTS = (
+    "5 g ceremonial matcha",
+    "40 g water",
+    "10 g honey",
+    "90 g ice",
+    "140 g cold milk",
+)
 
 
-def taste_check(recipe: str) -> None:
-    for weighed in GRAM_REQUIREMENTS:
+def pour_recipe() -> str:
+    """Join the sections in serving order, one line per step."""
+    return "\n".join(GLASS_SECTIONS)
+
+
+def check_the_glass(recipe: str) -> None:
+    """Refuse to serve a recipe that lost its weights or its layers."""
+    lowered = recipe.lower()
+    for weighed in WEIGHED_INGREDIENTS:
         if weighed not in recipe:
-            raise ValueError(f"recipe is missing {weighed}")
-    if "whisk" not in recipe or "layers" not in recipe:
-        raise ValueError("whisking and layering steps are both required")
-    if recipe.count("80°C") < 2:
-        raise ValueError("the 80°C water tip must appear in step and tip")
-    if not recipe.startswith("Iced Matcha Latte, by grams"):
-        raise ValueError("recipe must open with its title")
-    if "90 g ice" not in recipe or "4:30:150" not in recipe:
-        raise ValueError("ice weight and the vivid ratio must stay in the recipe")
-    if not recipe.endswith("Stir once before drinking."):
-        raise ValueError("recipe must end with the final stir")
+            raise ValueError(f"missing weighed ingredient: {weighed}")
+    if "whisk" not in lowered:
+        raise ValueError("the whisking step went missing")
+    if "floats" not in lowered or "layer" not in lowered:
+        raise ValueError("the layered pour went missing")
+    if "75°C" not in recipe:
+        raise ValueError("the 75°C water temperature went missing")
+    if "1:8" not in recipe:
+        raise ValueError("the 1:8 matcha-to-water tip went missing")
+    if len(recipe.splitlines()) != 6 or not recipe.endswith("layers still show."):
+        raise ValueError("the recipe must stay six lines and end on the layers")
 
 
-def serve_recipe() -> Path:
-    recipe = "\n".join(RECIPE_STEPS)
-    taste_check(recipe)
-    counter = Path("/output")
+def serve(recipe: str) -> Path:
+    """Write the recipe to /output/entry.txt, falling back beside main.py."""
+    payload = recipe + "\n"
+    target = Path("/output/entry.txt")
     try:
-        counter.mkdir(parents=True, exist_ok=True)
-        glass = counter / "entry.txt"
-        glass.write_text(recipe + "\n", encoding="utf-8")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(payload, encoding="utf-8")
+        return target
     except OSError:
-        glass = Path(__file__).resolve().parent / "entry.txt"
-        glass.write_text(recipe + "\n", encoding="utf-8")
-    print(recipe)
-    print(f"characters: {len(recipe)}")
-    return glass
+        fallback = Path(__file__).resolve().parent / "entry.txt"
+        fallback.write_text(payload, encoding="utf-8")
+        return fallback
+
+
+def main() -> None:
+    recipe = pour_recipe()
+    check_the_glass(recipe)
+    serve(recipe)
 
 
 if __name__ == "__main__":
-    serve_recipe()
+    main()
